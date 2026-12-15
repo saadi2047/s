@@ -223,3 +223,23 @@ The first command stops the reassignment and returns the partitions to their old
 |---|---|---|---|
 | 15 Dec 2026 | pre-prod-dc | merchant_report_topic, merchant_email_notification_topic, recon_fail_ack_topic, merchant_sms_notification_topic (16 partitions) | RF 1 → 3 done, MM2 running, no impact |
 | | pre-prod | | |
+
+
+
+
+
+
+NS=pre-prod-kafka; K=pre-prod-kafka-cluster
+B=$(oc get pod -n $NS -l strimzi.io/cluster=$K,strimzi.io/broker-role=true -o jsonpath='{.items[0].metadata.name}')
+
+# 1. Verify. Sab "is completed" aana chahiye, aur end mein "Clearing ... throttles"
+oc exec -n $NS $B -c kafka -- bin/kafka-reassign-partitions.sh --bootstrap-server localhost:9092 --reassignment-json-file /tmp/rf-fix.json --verify 2>/dev/null
+
+# 2. Koi RF<3 topic bacha? (0 aana chahiye)
+oc exec -n $NS $B -c kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe 2>/dev/null | awk '/PartitionCount:/{for(i=1;i<=NF;i++) if($i=="ReplicationFactor:" && $(i+1)+0<3) c++} END{print c+0}'
+
+# 3. Kisi topic pe throttle bacha? (0 aana chahiye)
+oc exec -n $NS $B -c kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe 2>/dev/null | grep -c 'replication.throttled'
+
+# 4. Under-replicated (khaali aana chahiye)
+oc exec -n $NS $B -c kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --under-replicated-partitions 2>/dev/null
