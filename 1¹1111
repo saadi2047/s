@@ -1,0 +1,11 @@
+oc exec -n pre-prod-transaction txn-transactionservice-8558bbdccd-z59nx -c transactionservice -- sh -c 'ls -l /app /deployments /opt/app 2>/dev/null; ls *.jar 2>/dev/null'
+
+
+oc exec -n pre-prod-transaction txn-transactionservice-8558bbdccd-z59nx -c transactionservice -- sh -c 'ls -l /app /deployments /opt/app 2>/dev/null; ls *.jar 2>/dev/null'
+
+
+
+oc exec -n pre-prod-transaction txn-transactionservice-8558bbdccd-z59nx -c transactionservice -- sh -c 'grep -a -o "kafka-clients-[0-9][0-9.]*[0-9]" /app/app.jar | sort -u'
+
+
+oc exec -n pre-prod-transaction txn-transactionservice-8558bbdccd-z59nx -c transactionservice -- sh -c 'find / -name "kafka-clients*" 2>/dev/null | head'
