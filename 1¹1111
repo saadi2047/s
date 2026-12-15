@@ -1,11 +1,8 @@
-oc exec -n pre-prod-transaction txn-transactionservice-8558bbdccd-z59nx -c transactionservice -- sh -c 'ls -l /app /deployments /opt/app 2>/dev/null; ls *.jar 2>/dev/null'
+NS=pre-prod-kafka; K=pre-prod-kafka-cluster
+B=$(oc get pod -n $NS -l strimzi.io/cluster=$K,strimzi.io/broker-role=true -o jsonpath='{.items[0].metadata.name}')
+for p in $(oc get pod -n $NS -l strimzi.io/cluster=$K,strimzi.io/broker-role=true -o name); do
+  oc exec -n $NS ${p#pod/} -c kafka -- curl -s localhost:9404/metrics | grep -i 'clientSoftwareVersion'
+done | grep -v '^#' | sort -u
 
 
-oc exec -n pre-prod-transaction txn-transactionservice-8558bbdccd-z59nx -c transactionservice -- sh -c 'ls -l /app /deployments /opt/app 2>/dev/null; ls *.jar 2>/dev/null'
-
-
-
-oc exec -n pre-prod-transaction txn-transactionservice-8558bbdccd-z59nx -c transactionservice -- sh -c 'grep -a -o "kafka-clients-[0-9][0-9.]*[0-9]" /app/app.jar | sort -u'
-
-
-oc exec -n pre-prod-transaction txn-transactionservice-8558bbdccd-z59nx -c transactionservice -- sh -c 'find / -name "kafka-clients*" 2>/dev/null | head'
+oc exec -n $NS $B -c kafka -- curl -s localhost:9404/metrics | head -5
