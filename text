@@ -8,3 +8,12 @@ oc get kafkamirrormaker2 -n pre-prod-dc-kafka -o jsonpath='{range .items[*]}{.me
 
 B=$(oc get pod -n pre-prod-dc-kafka -l strimzi.io/cluster=pre-prod-dc-kafka-cluster,strimzi.io/broker-role=true -o jsonpath='{.items[0].metadata.name}')
 oc exec -n pre-prod-dc-kafka $B -c kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe | grep 'ReplicationFactor: 1' | awk '{print $2, $4, $6}'
+
+
+B=$(oc get pod -n pre-prod-dc-kafka -l strimzi.io/cluster=pre-prod-dc-kafka-cluster,strimzi.io/broker-role=true -o jsonpath='{.items[0].metadata.name}')
+for t in merchant_report_topic merchant_email_notification_topic recon_fail_ack_topic merchant_sms_notification_topic; do oc exec -n pre-prod-dc-kafka $B -c kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic $t; done
+oc get kafkatopic -n pre-prod-dc-kafka | grep -E 'merchant|recon'
+
+B=$(oc get pod -n pre-prod-dc-kafka -l strimzi.io/cluster=pre-prod-dc-kafka-cluster,strimzi.io/broker-role=true -o jsonpath='{.items[0].metadata.name}')
+for t in merchant_report_topic merchant_email_notification_topic recon_fail_ack_topic merchant_sms_notification_topic; do oc exec -n pre-prod-dc-kafka $B -c kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic $t; done
+oc get kafkatopic -n pre-prod-dc-kafka | grep -E 'merchant|recon'
