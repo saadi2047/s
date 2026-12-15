@@ -17,3 +17,31 @@ oc get kafkatopic -n pre-prod-dc-kafka | grep -E 'merchant|recon'
 B=$(oc get pod -n pre-prod-dc-kafka -l strimzi.io/cluster=pre-prod-dc-kafka-cluster,strimzi.io/broker-role=true -o jsonpath='{.items[0].metadata.name}')
 for t in merchant_report_topic merchant_email_notification_topic recon_fail_ack_topic merchant_sms_notification_topic; do oc exec -n pre-prod-dc-kafka $B -c kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic $t; done
 oc get kafkatopic -n pre-prod-dc-kafka | grep -E 'merchant|recon'
+
+
+
+
+oc get pod -n pre-prod-dc-kafka -l strimzi.io/cluster=pre-prod-dc-kafka-cluster -w
+
+NS=pre-prod-dc-kafka; K=pre-prod-dc-kafka-cluster
+B=$(oc get pod -n $NS -l strimzi.io/cluster=$K,strimzi.io/broker-role=true -o jsonpath='{.items[0].metadata.name}')
+
+# 1. Version aur health
+oc get kafka $K -n $NS -o jsonpath='{.status.kafkaVersion} {.status.kafkaMetadataVersion} {.status.conditions[0].type}={.status.conditions[0].status}{"\n"}'
+oc get pod -n $NS -l strimzi.io/cluster=$K
+
+# 2. Under-replicated aur offline partitions (dono khaali aane chahiye)
+oc exec -n $NS $B -c kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --under-replicated-partitions
+oc exec -n $NS $B -c kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --unavailable-partitions
+
+# 3. KRaft quorum
+oc exec -n $NS $B -c kafka -- bin/kafka-metadata-quorum.sh --bootstrap-server localhost:9092 describe --status
+
+# 4. MirrorMaker 2
+oc get kafkamirrormaker2 -n $NS -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions[0].type}={.status.conditions[0].status}{"\n"}{range .status.connectors[*]}{.name}{" "}{.connector.state}{" tasks="}{.tasks[*].state}{"\n"}{end}{end}'
+
+# 5. Backup (bastion pe save)
+EV=upgrade-evidence-$(date +%F); mkdir -p $EV
+oc get kafka,kafkanodepool,kafkatopic,kafkauser,kafkamirrormaker2 -n $NS -o yaml > $EV/crs.yaml
+oc exec -n $NS $B -c kafka -- bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --all-groups > $EV/groups.txt
+
