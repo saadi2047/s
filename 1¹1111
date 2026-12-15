@@ -35,3 +35,8 @@ _---------
 OP=$(oc get deploy -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"/"}{.metadata.name}{"\n"}{end}' | grep amq-streams-cluster-operator | head -1)
 echo $OP
 oc get deploy -n ${OP%/*} ${OP#*/} -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="STRIMZI_KAFKA_IMAGES")].value}' 2>/dev/null
+
+
+
+
+oc get csv -n openshift-operators amqstreams.v3.0.1-2 -o yaml | grep -o 'registry[^" ]*kafka-40-rhel9@sha256:[a-f0-9]*' | sort -u
