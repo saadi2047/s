@@ -67,5 +67,25 @@ python3 mq-switch-full.py restart sit
 
 
 
+grep -E "OpsReportRequestListener:45|OpsReportConfirmationPublisher:24" report-service.log | cut -c1-350 | tail -24
 
+
+oc logs -n prod-dc-kafka -l strimzi.io/cluster=prod-dc-kafka-cluster,strimzi.io/pool-name=broker -c kafka --since=2h --tail=-1 --prefix | grep merchant-consumers | grep -iE "poll timeout|leav|removing|rebalance" | tail -20
+
+
+date; oc exec -n prod-dc-kafka prod-dc-kafka-cluster-broker-0 -c kafka -- bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group merchant-consumers | grep ops_report_generation_topic
 oc logs report-reportservice-8c865d77f-lvhzm -n prod-dc-merchant --all-containers --since=24h | grep -A20 "392dd14c-714b-479d-9954-edc04a78e8f0" | grep -vi token | cut -c1-300 | tail -60
+
+
+
+
+
+
+,.........
+oc logs report-reportservice-8c865d77f-lvhzm -n prod-dc-merchant --all-containers --since=6h > report-service.log
+
+echo "RECEIVED"; grep "OpsReportRequestListener:45" report-service.log | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | sort | uniq -c
+
+echo "COMPLETED"; grep "OpsReportConfirmationPublisher:24" report-service.log | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | sort | uniq -c
+
+
