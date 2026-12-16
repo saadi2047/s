@@ -102,22 +102,18 @@ def show(title, status=None):
         print("\n" + B + "  " + env.upper() + "-KAFKA" + X)
         if st is None:
             continue
-        print(D + "  {:<22}{:<7}{:<11}{:<11}{:<11}{}".format(
-            "CONNECTOR", "FLOW", "DESIRED", "ACTUAL", "POD", "CHECK") + X)
-        failed = []
+        print(D + "  {:<22}{:<7}{:<11}{:<11}{:<11}{:<10}{}".format(
+            "CONNECTOR", "FLOW", "DESIRED", "ACTUAL", "POD", "CHECK", "REASON") + X)
         for name in NEFT + RTGS:
             if name not in st:
                 print("  {:<22}{}".format(name, R + "NOT FOUND" + X))
                 continue
             s = st[name]
-            ok = G + "OK" + X if s["want"] == s["task"] else R + "MISMATCH" + X
-            print("  {:<22}{:<7}{}{:<11}{}{}{:<11}{}{:<11}{}".format(
+            ok = G + "OK        " + X if s["want"] == s["task"] else R + "MISMATCH  " + X
+            why = R + (reason(s["trace"]) or "see pod logs") + X if s["task"] == "FAILED" else D + "-" + X
+            print("  {:<22}{:<7}{}{:<11}{}{}{:<11}{}{:<11}{}{}".format(
                 name, flow_of(name), COLOR.get(s["want"], ""), s["want"], X,
-                COLOR.get(s["task"], D), s["task"], X, s["pod"], ok))
-            if s["task"] == "FAILED":
-                failed.append((name, reason(s["trace"])))
-        for name, why in failed:
-            print(R + "    > " + name + " FAILED: " + (why or "no error text - check pod logs") + X)
+                COLOR.get(s["task"], D), s["task"], X, s["pod"], ok, why))
     return status
 
 
