@@ -53,12 +53,17 @@ def show(title):
 
 def ask(question, options):
     print("\n" + B + question + X)
+    if "0" not in [k for k, _ in options]:
+        options = options + [("0", "Cancel / Exit")]
     for key, label in options:
         print("  " + C + key + X + ") " + label)
     choice = input("  Select: ").strip()
     if choice not in [k for k, _ in options]:
         print(R + "  Wrong choice. Exit." + X)
         sys.exit(1)
+    if choice == "0":
+        print(Y + "  Cancelled. Nothing changed." + X)
+        sys.exit(0)
     return choice
 
 
