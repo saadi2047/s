@@ -1,0 +1,5 @@
+Hi team, please find the Kafka broker log attached. The report service consumer (172.16.20.227) is removed from the group every time after 5 minutes with the reason "consumer poll timeout has expired". This means report service is taking more than 5 minutes to process the batch, so the offset is not committed and the same reports start again from 255.
+
+Reports 255 to 257 complete in a few seconds. The next one, FAILED_REPORT at offset 258 (rrId 392dd14c-714b-479d-9954-edc04a78e8f0), has no confirmation. Lag has now increased to 15.
+
+Kafka is working as expected. Please check why this report takes more than 5 minutes, and set max.poll.records=1 and max.poll.interval.ms=1800000 in report service. If the pending payout reports are urgent, please approve skipping 258 to 261 for now.
