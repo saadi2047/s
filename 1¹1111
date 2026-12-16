@@ -64,3 +64,8 @@ python3 mq-switch-full.py restart sit
 
 
 ./kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic ops_report_confirmation_topic --partition 0 --offset 1472 --max-messages 3 --timeout-ms 10000 | cut -c1-300
+
+
+
+
+oc logs report-reportservice-8c865d77f-lvhzm -n prod-dc-merchant --all-containers --since=24h | grep -A20 "392dd14c-714b-479d-9954-edc04a78e8f0" | grep -vi token | cut -c1-300 | tail -60
