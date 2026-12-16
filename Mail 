@@ -1,5 +1,27 @@
-Hi team, please find the Kafka broker log attached. The report service consumer (172.16.20.227) is removed from the group every time after 5 minutes with the reason "consumer poll timeout has expired". This means report service is taking more than 5 minutes to process the batch, so the offset is not committed and the same reports start again from 255.
+        consumer:
+          groupId: merchant-consumers
+          keyDeserializer: org.apache.kafka.common.serialization.StringDeserializer
+          valueDeserializer: org.apache.kafka.common.serialization.StringDeserializer
+          autoOffsetReset: latest # consumer reading msg from latest offset
+          autoCommitInterval: 100 # interval of auto commit
+          enableAutoCommit: true #ensure offset are updated periodically without manual intervention
+          sessionTimeoutMS: 300000
+          requestTimeoutMS: 420000 #max time broker wait to collect data before responding a request
+          fetchMaxWaitMS: 200 # max time the broker waits
+          maxPollRecords: 1 # line 62: changed from 5 to 1
+          retryMaxAttempts: 3
+          retryBackOffInitialIntervalMS: 10000
+          retryBackOffMaxIntervalMS: 30000
+          retryBackOffMultiplier: 2
+          spring.json.trusted.packages: com.epay.reporting
+          numberOfConsumers: 1
+          properties: # new line 69
+            max.poll.interval.ms: 1800000 # new line 70, 30 minutes
+        producer:
 
-Reports 255 to 257 complete in a few seconds. The next one, FAILED_REPORT at offset 258 (rrId 392dd14c-714b-479d-9954-edc04a78e8f0), has no confirmation. Lag has now increased to 15.
 
-Kafka is working as expected. Please check why this report takes more than 5 minutes, and set max.poll.records=1 and max.poll.interval.ms=1800000 in report service. If the pending payout reports are urgent, please approve skipping 258 to 261 for now.
+
+    logging:
+      level:
+        liquibase: ERROR
+        org.apache.kafka: WARN # changed from ERROR to WARN
