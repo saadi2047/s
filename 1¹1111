@@ -116,3 +116,9 @@ oc logs -n prod-dc-kafka -l strimzi.io/cluster=prod-dc-kafka-cluster,strimzi.io/
 date; oc exec -n prod-dc-kafka prod-dc-kafka-cluster-broker-0 -c kafka -- bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group merchant-consumers | grep ops_report_generation_topic
 
 
+
+
+
+
+
+oc logs report-reportservice-8c865d77f-lvhzm -n prod-dc-merchant --all-containers --since=3h | sed -n '/2026-12-16 06:57:4/,/2026-12-16 06:58:01/p' | grep -viE "token|OtherDetails|Hibernate" | cut -c1-300 | head -80
