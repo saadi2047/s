@@ -11,7 +11,7 @@ COLOR = {"RUNNING": G, "PAUSED": Y, "FAILED": R, "STOPPED": R}
 
 
 def oc(args):
-    p = subprocess.run(["oc"] + args, capture_output=True, text=True)
+    p = subprocess.run(["oc"] + args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
     return p.returncode, p.stdout, p.stderr
 
 
