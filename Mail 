@@ -25,3 +25,36 @@
       level:
         liquibase: ERROR
         org.apache.kafka: WARN # changed from ERROR to WARN
+
+
+
+
+Hi team, we suggested these 3 changes because report service is picking 5 reports together, and if one gets stuck, all 5 start again. With maxPollRecords 1, it will take one report at a time, so the completed ones won't repeat. Right now Kafka waits only 5 minutes and then removes the consumer, so we are increasing that to 30 minutes to give slow reports enough time. The log level change to WARN is only so that you can see this timeout in your app logs, as it is hidden now. This will stop the loop, but please still check why FAILED_REPORT is taking so long.
+helps us see it. Kafka's client writes the poll timeout message as a warning, but the app log shows only errors. That's why the app team saw nothing in their logs.
+
+With WARN, they can see it themselves next time.
+
+
+
+
+
+
+
+
+1. maxPollRecords: 5 → 1
+
+This is how many reports the app picks up at one time. Now it takes 5 together, and the offset is saved only after all 5 finish. 255–257 complete, 258 gets stuck, so nothing is saved and all 5 start again.
+
+With 1, each report is saved as soon as it's done. So the good reports won't be generated again and again.
+
+2. max.poll.interval.ms: 1800000 (30 minutes)
+
+This is how long Kafka waits for the app to finish and ask for the next message. It's not set now, so the default is 5 minutes. The report takes longer than that, so Kafka thinks the consumer is dead and removes it. That's the consumer poll timeout has expired line in the broker log.
+
+With 30 minutes, a slow report gets enough time to finish.
+
+3. org.apache.kafka: ERROR → WARN
+
+This doesn't fix the issue, it only helps us see it. Kafka's client writes the poll timeout message as a warning, but the app log shows only errors. That's why the app team saw nothing in their logs.
+
+With WARN, they can see it themselves next time.
