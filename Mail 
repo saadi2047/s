@@ -29,32 +29,19 @@
 
 
 
-Hi team, we suggested these 3 changes because report service is picking 5 reports together, and if one gets stuck, all 5 start again. With maxPollRecords 1, it will take one report at a time, so the completed ones won't repeat. Right now Kafka waits only 5 minutes and then removes the consumer, so we are increasing that to 30 minutes to give slow reports enough time. The log level change to WARN is only so that you can see this timeout in your app logs, as it is hidden now. This will stop the loop, but please still check why FAILED_REPORT is taking so long.
-helps us see it. Kafka's client writes the poll timeout message as a warning, but the app log shows only errors. That's why the app team saw nothing in their logs.
+Dear Sir,
 
-With WARN, they can see it themselves next time.
+Please find below the 3 changes suggested for report service (prod-dc) and the reason for each.
 
-
-
-
-
-
-
-
-1. maxPollRecords: 5 → 1
-
-This is how many reports the app picks up at one time. Now it takes 5 together, and the offset is saved only after all 5 finish. 255–257 complete, 258 gets stuck, so nothing is saved and all 5 start again.
-
-With 1, each report is saved as soon as it's done. So the good reports won't be generated again and again.
+1. maxPollRecords: 5 to 1
+The app currently picks 5 reports together, and the offset is saved only after all 5 finish. Offsets 255 to 257 complete, but 258 does not, so all of them start again. With 1, each report is saved once it is done, so completed reports will not be generated again.
 
 2. max.poll.interval.ms: 1800000 (30 minutes)
+This is not set now, so the default of 5 minutes applies. When processing takes longer, Kafka removes the consumer. This is the "consumer poll timeout has expired" message in the broker log. With 30 minutes, slow reports will get enough time to finish.
 
-This is how long Kafka waits for the app to finish and ask for the next message. It's not set now, so the default is 5 minutes. The report takes longer than that, so Kafka thinks the consumer is dead and removes it. That's the consumer poll timeout has expired line in the broker log.
+3. org.apache.kafka log level: ERROR to WARN
+This does not fix the issue, but the poll timeout warning will be visible in the application logs.
 
-With 30 minutes, a slow report gets enough time to finish.
+These changes will stop the completed reports from repeating. However, we still need the application team to check why the FAILED_REPORT at offset 258 (rrId 392dd14c-714b-479d-9954-edc04a78e8f0) is taking more than 5 minutes. If it does not finish within 30 minutes, the topic can get stuck again.
 
-3. org.apache.kafka: ERROR → WARN
-
-This doesn't fix the issue, it only helps us see it. Kafka's client writes the poll timeout message as a warning, but the app log shows only errors. That's why the app team saw nothing in their logs.
-
-With WARN, they can see it themselves next time.
+Kindly review and confirm so that we can proceed with the change. Report service will need a restart after deployment.
