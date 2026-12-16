@@ -56,3 +56,11 @@ python3 mq-switch-full.py restart sit
 
 
 ./kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic ops_report_confirmation_topic --partition 0 --offset 948 --max-messages 527 --timeout-ms 10000 | grep -oE '"rrId" *: *"[^"]+"' | sort | uniq -c | sort -rn | head -20
+
+
+
+./kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic ops_report_generation_topic --partition 0 --offset 255 --max-messages 12 --timeout-ms 10000 --property print.offset=true | grep -oE 'Offset:[0-9]+|"reportType":"[^"]+"|"rrId":"[^"]+"' | paste - - -
+
+
+
+./kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic ops_report_confirmation_topic --partition 0 --offset 1472 --max-messages 3 --timeout-ms 10000 | cut -c1-300
