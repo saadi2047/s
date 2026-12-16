@@ -52,3 +52,7 @@ python3 mq-switch-full.py log
 python3 mq-switch-full.py run uat neft --dry-run
 python3 mq-switch-full.py pause dev both
 python3 mq-switch-full.py restart sit
+
+
+
+./kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic ops_report_confirmation_topic --partition 0 --offset 948 --max-messages 527 --timeout-ms 10000 | grep -oE '"rrId" *: *"[^"]+"' | sort | uniq -c | sort -rn | head -20
