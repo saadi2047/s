@@ -40,3 +40,15 @@ oc get deploy -n ${OP%/*} ${OP#*/} -o jsonpath='{.spec.template.spec.containers[
 
 
 oc get csv -n openshift-operators amqstreams.v3.0.1-2 -o yaml | grep -o 'registry[^" ]*kafka-40-rhel9@sha256:[a-f0-9]*' | sort -u
+
+
+
+
+
+python3 mq-switch-full.py show
+python3 mq-switch-full.py pods
+python3 mq-switch-full.py watch
+python3 mq-switch-full.py log
+python3 mq-switch-full.py run uat neft --dry-run
+python3 mq-switch-full.py pause dev both
+python3 mq-switch-full.py restart sit
