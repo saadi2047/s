@@ -154,3 +154,6 @@ oc exec pre-prod-kafka-cluster-broker-2 -n pre-prod-kafka -- curl -s localhost:9
 oc get kafkaconnector -n pre-prod-kafka -o custom-columns=NAME:.metadata.name,CONN:.status.connectorStatus.connector.state,TASK:.status.connectorStatus.tasks[*].state
 
 
+
+
+oc exec pre-prod-kafka-cluster-broker-0 -n pre-prod-kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --list 2>/dev/null | grep -Ei 'neft|rtgs'
