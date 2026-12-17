@@ -67,3 +67,19 @@ oc annotate podmonitor cluster-operator-metrics -n pre-prod-kafka meta.helm.sh/r
 
 oc get podmonitor,cm,kafka,kafkanodepool -n pre-prod-kafka -L app.kubernetes.io/managed-by
 helm history epay-common -n pre-prod-epay-common --max 5
+
+
+
+
+
+
+
+
+
+
+oc exec pre-prod-kafka-cluster-broker-0 -n pre-prod-kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --list | grep -Ei 'neft|rtgs'
+
+
+
+helm history epay-common -n pre-prod-epay-common --max 5
+oc get kafka,kafkanodepool -n pre-prod-kafka -o custom-columns=NAME:.metadata.name,GEN:.metadata.generation
