@@ -45,3 +45,25 @@ EV=upgrade-evidence-$(date +%F); mkdir -p $EV
 oc get kafka,kafkanodepool,kafkatopic,kafkauser,kafkamirrormaker2 -n $NS -o yaml > $EV/crs.yaml
 oc exec -n $NS $B -c kafka -- bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --all-groups > $EV/groups.txt
 
+
+
+
+
+
+oc get podmonitor,cm,kafka,kafkanodepool -n pre-prod-kafka -L app.kubernetes.io/managed-by
+
+
+
+helm history epay-common -n pre-prod-epay-common --max 5
+helm get manifest epay-common -n pre-prod-epay-common | grep -c metricsConfig
+oc get kafka -n pre-prod-kafka -o yaml | grep -c metricsConfig
+oc get kafka,kafkanodepool -n pre-prod-kafka -o custom-columns=NAME:.metadata.name,GEN:.metadata.generation
+
+
+
+oc label podmonitor cluster-operator-metrics -n pre-prod-kafka app.kubernetes.io/managed-by=Helm
+oc annotate podmonitor cluster-operator-metrics -n pre-prod-kafka meta.helm.sh/release-name=epay-common meta.helm.sh/release-namespace=pre-prod-epay-common
+
+
+oc get podmonitor,cm,kafka,kafkanodepool -n pre-prod-kafka -L app.kubernetes.io/managed-by
+helm history epay-common -n pre-prod-epay-common --max 5
