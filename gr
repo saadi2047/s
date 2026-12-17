@@ -1,0 +1,18 @@
+oc whoami --show-server
+POD=$(oc get pod -n pre-prod-kafka -l strimzi.io/broker-role=true -o jsonpath='{.items[0].metadata.name}')
+echo $POD
+oc exec -n pre-prod-kafka $POD -c kafka -- curl -s http://localhost:9404/metrics | grep -c '^kafka_'
+
+
+oc get podmonitor -n pre-prod-kafka
+oc get pods -n openshift-user-workload-monitoring
+
+
+HOST=$(oc get route thanos-querier -n openshift-monitoring -o jsonpath='{.spec.host}')
+curl -sk -G -H "Authorization: Bearer $(oc whoami -t)" "https://$HOST/api/v1/query" --data-urlencode 'query=count by (__name__) ({namespace="pre-prod-kafka"})' | grep -o '"__name__":"[^"]*"' | cut -d'"' -f4 | sort -u > /tmp/preprod-kafka-metrics.txt
+wc -l /tmp/preprod-kafka-metrics.txt
+grep '^kafka_' /tmp/preprod-kafka-metrics.txt
+
+
+count by (job) (up)
+
