@@ -1,0 +1,111 @@
+{{- /*
+  Pre-prod: some PodMonitors were created outside Helm.
+  Each one is rendered only if it does not exist yet, or if this release owns it.
+  Others are skipped and left as they are on the cluster.
+*/}}
+{{- $pm1 := lookup "monitoring.coreos.com/v1" "PodMonitor" .Values.kafka.namespace "cluster-operator-metrics" | default dict }}
+{{- $pm1Owner := dig "metadata" "annotations" "meta.helm.sh/release-name" "" $pm1 }}
+{{- if and .Values.kafka.enabled .Values.kafka.metricsConfig.enabled (or (empty $pm1) (eq $pm1Owner .Release.Name)) }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:                                   
+  name: cluster-operator-metrics
+  namespace: {{ .Values.kafka.namespace }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    environment: {{ .Values.global.environment }}
+spec:
+  selector:         
+    matchLabels:
+      strimzi.io/kind: cluster-operator
+  namespaceSelector:
+    matchNames:
+      - {{ .Values.kafka.namespace }}
+  podMetricsEndpoints:
+    - path: {{ .Values.kafka.metricsConfig.clusterOperator.path }}
+      port: {{ .Values.kafka.metricsConfig.clusterOperator.port }}
+{{- end }}
+
+{{- $pm2 := lookup "monitoring.coreos.com/v1" "PodMonitor" .Values.kafka.namespace "entity-operator-metrics" | default dict }}
+{{- $pm2Owner := dig "metadata" "annotations" "meta.helm.sh/release-name" "" $pm2 }}
+{{- if and .Values.kafka.enabled .Values.kafka.metricsConfig.enabled (or (empty $pm2) (eq $pm2Owner .Release.Name)) }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: entity-operator-metrics
+  namespace: {{ .Values.kafka.namespace }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    environment: {{ .Values.global.environment }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: entity-operator
+  namespaceSelector:
+    matchNames:
+      - {{ .Values.kafka.namespace }}
+  podMetricsEndpoints:
+    - path: {{ .Values.kafka.metricsConfig.entityOperator.path }}
+      port: {{ .Values.kafka.metricsConfig.entityOperator.port }}
+{{- end }}
+
+{{- $pm3 := lookup "monitoring.coreos.com/v1" "PodMonitor" .Values.kafka.namespace "bridge-metrics" | default dict }}
+{{- $pm3Owner := dig "metadata" "annotations" "meta.helm.sh/release-name" "" $pm3 }}
+{{- if and .Values.kafka.enabled .Values.kafka.metricsConfig.enabled (or (empty $pm3) (eq $pm3Owner .Release.Name)) }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: bridge-metrics
+  namespace: {{ .Values.kafka.namespace }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    environment: {{ .Values.global.environment }}
+spec:
+  selector:
+    matchLabels:
+      strimzi.io/kind: KafkaBridge
+  namespaceSelector:
+    matchNames:
+      - {{ .Values.kafka.namespace }}
+  podMetricsEndpoints:
+    - path: {{ .Values.kafka.metricsConfig.kafkaBridge.path }}
+      port: {{ .Values.kafka.metricsConfig.kafkaBridge.port }}
+{{- end }}
+
+
+{{- $pm4 := lookup "monitoring.coreos.com/v1" "PodMonitor" .Values.kafka.namespace "kafka-resources-metrics" | default dict }}
+{{- $pm4Owner := dig "metadata" "annotations" "meta.helm.sh/release-name" "" $pm4 }}
+{{- if and .Values.kafka.enabled .Values.kafka.metricsConfig.enabled (or (empty $pm4) (eq $pm4Owner .Release.Name)) }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: kafka-resources-metrics
+  namespace: {{ .Values.kafka.namespace }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    environment: {{ .Values.global.environment }}
+spec:
+  selector:
+    matchExpressions:
+      - key: strimzi.io/kind
+        operator: In
+        values:
+          - Kafka
+          - KafkaConnect
+          - KafkaMirrorMaker
+          - KafkaMirrorMaker2
+  namespaceSelector:
+    matchNames:
+      - {{ .Values.kafka.namespace }}
+  podMetricsEndpoints:
+    - path: {{ .Values.kafka.metricsConfig.kafkaResources.path }}
+      port: {{ .Values.kafka.metricsConfig.kafkaResources.port }}
+{{- if .Values.kafka.relabelings.enabled }}
+      relabelings:
+{{ toYaml .Values.kafka.relabelings.rules | indent 8 }}
+{{- end }}
+{{- end }}
