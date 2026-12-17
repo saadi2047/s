@@ -23,3 +23,5 @@ for p in kafka_connect kafka_connect_mirror kafka_consumergroup; do echo "$p: $(
 
 
 
+https://thanos-querier-openshift-monitoring.apps.preprod.epay.sbi
+
