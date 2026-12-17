@@ -34,3 +34,9 @@ https://thanos-querier-openshift-monitoring.apps.preprod.epay.sbi
 getent hosts thanos-querier-openshift-monitoring.apps.preprod.epay.sbi
 
 
+
+
+oc create serviceaccount grafana-metrics-reader -n pre-prod-kafka
+oc adm policy add-cluster-role-to-user cluster-monitoring-view -z grafana-metrics-reader -n pre-prod-kafka
+oc create token grafana-metrics-reader -n pre-prod-kafka --duration=2160h
+
