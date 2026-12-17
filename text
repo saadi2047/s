@@ -118,3 +118,12 @@ curl -sk -G -H "Authorization: Bearer $(oc whoami -t)" "https://$HOST/api/v1/que
 oc get pods -n pre-prod-kafka
 oc get cm kafka-metrics -n pre-prod-kafka -o yaml | grep -o 'pattern:' | wc -l
 oc get cm kafka-connect-metrics -n pre-prod-kafka -o yaml | grep -o 'pattern:' | wc -l
+
+
+
+oc exec pre-prod-kafka-connect-mq-connect-0 -n pre-prod-kafka -- curl -s localhost:9404/metrics 2>/dev/null | grep -c '^kafka_connect_worker_task_count'
+oc exec pre-prod-kafka-cluster-broker-0 -n pre-prod-kafka -- curl -s localhost:9404/metrics 2>/dev/null | grep -c '^kafka_server_brokertopicmetrics_messagesin_total'
+
+
+
+oc annotate strimzipodset pre-prod-kafka-connect-mq-connect -n pre-prod-kafka strimzi.io/manual-rolling-update=true
