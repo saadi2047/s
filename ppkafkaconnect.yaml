@@ -18,6 +18,12 @@ spec:
   version: {{ .Values.kafka.cluster.version }}
   replicas: {{ .Values.kafka.kafkaConnect.replicas }}
   bootstrapServers: {{ .Values.kafka.kafkaConnect.bootstrapServers }}
+  metricsConfig:
+    type: jmxPrometheusExporter
+    valueFrom:
+      configMapKeyRef:
+        name: kafka-connect-metrics
+        key: kafka-connect-metrics.yaml
   {{- if .Values.kafka.kafkaConnect.image }}
   image: {{ .Values.kafka.kafkaConnect.image }}
   {{- end }}
