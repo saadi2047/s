@@ -1,0 +1,86 @@
+# Kafka Connect rules, taken from the Strimzi 0.47.0 example kafka-connect-metrics.yaml
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+rules:
+#kafka.connect:type=connector-metrics,connector="{connector}"
+- pattern: 'kafka.connect<type=connector-metrics, connector=(.+)><>(connector-class|connector-type|connector-version|status): (.+)'
+  name: kafka_connect_connector_$2
+  value: 1
+  labels:
+    connector: "$1"
+    $2: "$3"
+  help: "Kafka Connect $2 JMX metric type connector"
+  type: GAUGE
+
+#kafka.connect:type=connector-task-metrics,connector="{connector}",task="{task}<> status"
+- pattern: 'kafka.connect<type=connector-task-metrics, connector=(.+), task=(.+)><>status: ([a-z-]+)'
+  name: kafka_connect_connector_task_status
+  value: 1
+  labels:
+    connector: "$1"
+    task: "$2"
+    status: "$3"
+  help: "Kafka Connect JMX Connector task status"
+  type: GAUGE
+
+#kafka.connect:type=task-error-metrics,connector="{connector}",task="{task}"
+#kafka.connect:type=source-task-metrics,connector="{connector}",task="{task}"
+#kafka.connect:type=sink-task-metrics,connector="{connector}",task="{task}"
+#kafka.connect:type=connector-task-metrics,connector="{connector}",task="{task}"
+- pattern: kafka.connect<type=(.+)-metrics, connector=(.+), task=(.+)><>(.+-total)
+  name: kafka_connect_$1_$4
+  labels:
+    connector: "$2"
+    task: "$3"
+  help: "Kafka Connect JMX metric type $1"
+  type: COUNTER
+- pattern: kafka.connect<type=(.+)-metrics, connector=(.+), task=(.+)><>(.+-count|.+-ms|.+-ratio|.+-seq-no|.+-rate|.+-max|.+-avg|.+-failures|.+-requests|.+-timestamp|.+-logged|.+-errors|.+-retries|.+-skipped)
+  name: kafka_connect_$1_$4
+  labels:
+    connector: "$2"
+    task: "$3"
+  help: "Kafka Connect JMX metric type $1"
+  type: GAUGE
+
+#kafka.connect:type=connect-worker-metrics,connector="{connector}"
+- pattern: kafka.connect<type=connect-worker-metrics, connector=(.+)><>([a-z-]+)
+  name: kafka_connect_worker_$2
+  labels:
+    connector: "$1"
+  help: "Kafka Connect JMX metric $1"
+  type: GAUGE
+
+#kafka.connect:type=connect-worker-metrics
+- pattern: kafka.connect<type=connect-worker-metrics><>([a-z-]+-total)
+  name: kafka_connect_worker_$1
+  help: "Kafka Connect JMX metric worker"
+  type: COUNTER
+- pattern: kafka.connect<type=connect-worker-metrics><>([a-z-]+)
+  name: kafka_connect_worker_$1
+  help: "Kafka Connect JMX metric worker"
+  type: GAUGE
+
+#kafka.connect:type=connect-worker-rebalance-metrics,leader-name|connect-protocol
+- pattern: 'kafka.connect<type=connect-worker-rebalance-metrics><>(leader-name|connect-protocol): (.+)'
+  name: kafka_connect_worker_rebalance_$1
+  value: 1
+  labels:
+      $1: "$2"
+  help: "Kafka Connect $2 JMX metric type worker rebalance"
+  type: UNTYPED
+
+#kafka.connect:type=connect-worker-rebalance-metrics
+- pattern: kafka.connect<type=connect-worker-rebalance-metrics><>([a-z-]+-total)
+  name: kafka_connect_worker_rebalance_$1
+  help: "Kafka Connect JMX metric rebalance information"
+  type: COUNTER
+- pattern: kafka.connect<type=connect-worker-rebalance-metrics><>([a-z-]+)
+  name: kafka_connect_worker_rebalance_$1
+  help: "Kafka Connect JMX metric rebalance information"
+  type: GAUGE
+
+#kafka.connect:type=connect-coordinator-metrics
+- pattern: kafka.connect<type=connect-coordinator-metrics><>(assigned-connectors|assigned-tasks)
+  name: kafka_connect_coordinator_$1
+  help: "Kafka Connect JMX metric assignment information"
+  type: GAUGE
