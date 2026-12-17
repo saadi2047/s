@@ -16,3 +16,10 @@ grep '^kafka_' /tmp/preprod-kafka-metrics.txt
 
 count by (job) (up)
 
+grep -E 'brokertopicmetrics_(messagesin|bytesin|bytesout|failed)|replicamanager|requesthandler|networkprocessor|requestmetrics_(totaltime|requests|errors)|raft_?metrics|log_log_size|consumergroup|^jvm_(memory|gc)|^container_(cpu_usage|memory_working)|^kubelet_volume' /tmp/preprod-kafka-metrics.txt | column -c 180
+
+curl -sk -G -H "Authorization: Bearer $(oc whoami -t)" "https://$HOST/api/v1/query" --data-urlencode 'query=topk(1, {namespace="pre-prod-kafka",__name__=~"kafka_server_brokertopicmetrics_bytesin.*",topic!=""})'; echo
+for p in kafka_connect kafka_connect_mirror kafka_consumergroup; do echo "$p: $(grep -c "^$p" /tmp/preprod-kafka-metrics.txt)"; done
+
+
+
