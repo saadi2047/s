@@ -740,6 +740,33 @@ kafka:
           value.converter: org.apache.kafka.connect.converters.ByteArrayConverter
           value.converter.schemas.enable: false
 
+  # NEFT and RTGS topics
+  topics:
+    - name: neft.inbound.kafka.topic
+      partitions: 4
+      replicas: 3
+    - name: neft.outbound.kafka.topic
+      partitions: 4
+      replicas: 3
+    - name: neft.mis.inbound.kafka.topic
+      partitions: 1
+      replicas: 3
+    - name: neft.mis.outbound.kafka.topic
+      partitions: 1
+      replicas: 3
+    - name: rtgs.inbound.kafka.topic
+      partitions: 1
+      replicas: 3
+    - name: rtgs.outbound.kafka.topic
+      partitions: 1
+      replicas: 3
+    - name: rtgs.mis.inbound.kafka.topic
+      partitions: 1
+      replicas: 3
+    - name: rtgs.mis.outbound.kafka.topic
+      partitions: 1
+      replicas: 3
+
   # PDF Recommendation: MirrorMaker 2 for disaster recovery
   # PDF Recommendation: MirrorMaker 2 for disaster recovery
   mirrorMaker2:
