@@ -127,3 +127,27 @@ oc exec pre-prod-kafka-cluster-broker-0 -n pre-prod-kafka -- curl -s localhost:9
 
 
 oc annotate strimzipodset pre-prod-kafka-connect-mq-connect -n pre-prod-kafka strimzi.io/manual-rolling-update=true
+
+
+
+
+
+
+
+
+curl -sk -G -H "Authorization: Bearer $(oc whoami -t)" "https://$HOST/api/v1/query" --data-urlencode 'query=count by (pod) (kafka_connect_worker_task_count{namespace="pre-prod-kafka"})'; echo
+
+
+
+
+
+curl -sk -G -H "Authorization: Bearer $(oc whoami -t)" "https://$HOST/api/v1/query" --data-urlencode 'query=count by (pod) (kafka_server_brokertopicmetrics_messagesin_total{namespace="pre-prod-kafka"})'; echo
+
+
+
+
+oc exec pre-prod-kafka-cluster-broker-1 -n pre-prod-kafka -- curl -s localhost:9404/metrics 2>/dev/null | grep -c '^kafka_server_brokertopicmetrics_messagesin_total'
+oc exec pre-prod-kafka-cluster-broker-2 -n pre-prod-kafka -- curl -s localhost:9404/metrics 2>/dev/null | grep -c '^kafka_server_brokertopicmetrics_messagesin_total'
+
+
+
