@@ -105,3 +105,10 @@ oc get kafkaconnector -n pre-prod-kafka -o custom-columns=NAME:.metadata.name,ST
 HOST=$(oc get route thanos-querier -n openshift-monitoring -o jsonpath='{.spec.host}')
 curl -sk -G -H "Authorization: Bearer $(oc whoami -t)" "https://$HOST/api/v1/query" --data-urlencode 'query=count by (__name__) ({namespace="pre-prod-kafka",__name__=~"kafka_connect.*"})' | grep -o '"__name__":"[^"]*"' | cut -d'"' -f4 | sort -u | column -c 180
 curl -sk -G -H "Authorization: Bearer $(oc whoami -t)" "https://$HOST/api/v1/query" --data-urlencode 'query={namespace="pre-prod-kafka",__name__=~"kafka_connect.*status.*"}' | head -c 2500; echo
+
+
+
+
+
+HOST=$(oc get route thanos-querier -n openshift-monitoring -o jsonpath='{.spec.host}')
+curl -sk -G -H "Authorization: Bearer $(oc whoami -t)" "https://$HOST/api/v1/query" --data-urlencode 'query=count by (strimzi_io_cluster) (kafka_server_brokertopicmetrics_messagesin_total{namespace="pre-prod-kafka"})'; echo
