@@ -157,3 +157,7 @@ oc get kafkaconnector -n pre-prod-kafka -o custom-columns=NAME:.metadata.name,CO
 
 
 oc exec pre-prod-kafka-cluster-broker-0 -n pre-prod-kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --list 2>/dev/null | grep -Ei 'neft|rtgs'
+
+
+
+oc exec uat-kafka-cluster-broker-0 -n uat-kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe 2>/dev/null | grep PartitionCount | grep -Ei 'neft|rtgs'
