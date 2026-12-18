@@ -55,3 +55,9 @@ oc logs amq-streams-cluster-operator-v3.0.1-2-6c8b588d69-r2q5g -n openshift-oper
 
 
 oc logs amq-streams-cluster-operator-v3.0.1-2-6c8b588d69-r2q5g -n openshift-operators --since=15h | grep 'pre-prod-kafka' | grep -iE 'due to|roll|restart' | head -30
+
+
+
+
+oc get kafkaconnector -n uat-kafka -o custom-columns=NAME:.metadata.name,CONN:.status.connectorStatus.connector.state,TASK:.status.connectorStatus.tasks[0].state
+oc exec uat-kafka-cluster-broker-2 -n uat-kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --under-replicated-partitions 2>/dev/null | head
