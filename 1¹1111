@@ -14,3 +14,11 @@ oc describe pod pre-prod-kafka-cluster-broker-1 -n pre-prod-kafka | grep -E 'Nod
 
 
 oc describe pod pre-prod-kafka-connect-mq-connect-1 -n pre-prod-kafka | grep -A6 'Last State'
+
+
+
+
+oc get pods -A --field-selector status.phase=Failed | grep -E 'NAMESPACE|kafka'
+oc get kafkanodepool -n pre-prod-kafka -o custom-columns=NAME:.metadata.name,GEN:.metadata.generation
+oc describe node kafbroker1.preprod.epay.sbi | grep -A8 'Conditions:'
+oc adm top node | grep kafbroker
