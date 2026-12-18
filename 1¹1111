@@ -81,3 +81,16 @@ oc get pods -n dev-kafka | grep connect
 oc logs amq-streams-cluster-operator-v3.0.1-2-6c8b588d69-r2q5g -n openshift-operators --since=16h | grep 'pre-prod-kafka-cluster' | grep -E 'UnforceableProblem|Rolling Pod|ForceableProblem' | head -5
 
 
+
+
+
+
+
+
+
+
+oc get pods -n dev-kafka -l strimzi.io/cluster=dev-kafka-connect-s3 -o jsonpath='{.items[0].status.containerStatuses[0].lastState}{"\n"}'
+
+
+
+oc logs deployment/amq-streams-cluster-operator-v3.0.1-2 -n openshift-operators --since=16h | grep -E 'ForceableProblem|UnforceableProblem|Rolling Pod' | head -5
