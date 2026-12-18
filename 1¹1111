@@ -30,3 +30,28 @@ oc get pod pre-prod-kafka-cluster-broker-1 -n pre-prod-kafka -o yaml | grep stri
 
 
 oc get pods -A | grep -i cluster-operator
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+oc logs amq-streams-cluster-operator-v3.0.1-2-6c8b588d69-r2q5g -n openshift-operators --since=15h | grep 'pre-prod-kafka' | grep -iE 'due to|roll|restart' | head -30
+
+
+
+oc logs amq-streams-cluster-operator-v3.0.1-2-6c8b588d69-r2q5g -n openshift-operators --since=15h | grep -E '2026-12-17 2(2|3):' | grep -i 'pre-prod-kafka' | head -40
+
+
+
+
+
+oc logs amq-streams-cluster-operator-v3.0.1-2-6c8b588d69-r2q5g -n openshift-operators --since=15h | grep 'pre-prod-kafka' | grep -iE 'due to|roll|restart' | head -30
