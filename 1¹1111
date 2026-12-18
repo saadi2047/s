@@ -22,3 +22,11 @@ oc get pods -A --field-selector status.phase=Failed | grep -E 'NAMESPACE|kafka'
 oc get kafkanodepool -n pre-prod-kafka -o custom-columns=NAME:.metadata.name,GEN:.metadata.generation
 oc describe node kafbroker1.preprod.epay.sbi | grep -A8 'Conditions:'
 oc adm top node | grep kafbroker
+
+
+
+oc get pod pre-prod-kafka-cluster-broker-0 -n pre-prod-kafka -o yaml | grep strimzi.io | grep -E 'hash|generation'
+oc get pod pre-prod-kafka-cluster-broker-1 -n pre-prod-kafka -o yaml | grep strimzi.io | grep -E 'hash|generation'
+
+
+oc get pods -A | grep -i cluster-operator
