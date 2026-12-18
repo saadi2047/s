@@ -1,124 +1,16 @@
-NS=pre-prod-kafka; K=pre-prod-kafka-cluster
-B=$(oc get pod -n $NS -l strimzi.io/cluster=$K,strimzi.io/broker-role=true -o jsonpath='{.items[0].metadata.name}')
-for p in $(oc get pod -n $NS -l strimzi.io/cluster=$K,strimzi.io/broker-role=true -o name); do
-  oc exec -n $NS ${p#pod/} -c kafka -- curl -s localhost:9404/metrics | grep -i 'clientSoftwareVersion'
-done | grep -v '^#' | sort -u
+oc get kafkaconnector -n pre-prod-kafka -o custom-columns=NAME:.metadata.name,STATE:.spec.state,ACTUAL:.status.connectorStatus.connector.state
 
 
-oc exec -n $NS $B -c kafka -- curl -s localhost:9404/metrics | head -5
 
+oc get kafka -n pre-prod-kafka
+oc exec pre-prod-kafka-cluster-broker-0 -n pre-prod-kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --under-replicated-partitions 2>/dev/null | head
 
 
-----------------verify-------------------
-NS=pre-prod-kafka; K=pre-prod-kafka-cluster
-B=$(oc get pod -n $NS -l strimzi.io/cluster=$K,strimzi.io/broker-role=true -o jsonpath='{.items[0].metadata.name}')
 
-# 1. Verify. Sab "is completed" aana chahiye, aur end mein "Clearing ... throttles"
-oc exec -n $NS $B -c kafka -- bin/kafka-reassign-partitions.sh --bootstrap-server localhost:9092 --reassignment-json-file /tmp/rf-fix.json --verify 2>/dev/null
+oc get pods -n pre-prod-kafka -o wide | grep -E 'broker|connect|cruise'
+oc get nodes | grep kafbroker
+oc describe pod pre-prod-kafka-cluster-broker-1 -n pre-prod-kafka | grep -E 'Node:|Start Time'
 
-# 2. Koi RF<3 topic bacha? (0 aana chahiye)
-oc exec -n $NS $B -c kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe 2>/dev/null | awk '/PartitionCount:/{for(i=1;i<=NF;i++) if($i=="ReplicationFactor:" && $(i+1)+0<3) c++} END{print c+0}'
 
-# 3. Kisi topic pe throttle bacha? (0 aana chahiye)
-oc exec -n $NS $B -c kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe 2>/dev/null | grep -c 'replication.throttled'
 
-# 4. Under-replicated (khaali aana chahiye)
-oc exec -n $NS $B -c kafka -- bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --under-replicated-partitions 2>/dev/null
-
-
-
-
-
-
-_---------
-
-OP=$(oc get deploy -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"/"}{.metadata.name}{"\n"}{end}' | grep amq-streams-cluster-operator | head -1)
-echo $OP
-oc get deploy -n ${OP%/*} ${OP#*/} -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="STRIMZI_KAFKA_IMAGES")].value}' 2>/dev/null
-
-
-
-
-oc get csv -n openshift-operators amqstreams.v3.0.1-2 -o yaml | grep -o 'registry[^" ]*kafka-40-rhel9@sha256:[a-f0-9]*' | sort -u
-
-
-
-
-
-python3 mq-switch-full.py show
-python3 mq-switch-full.py pods
-python3 mq-switch-full.py watch
-python3 mq-switch-full.py log
-python3 mq-switch-full.py run uat neft --dry-run
-python3 mq-switch-full.py pause dev both
-python3 mq-switch-full.py restart sit
-
-
-
-./kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic ops_report_confirmation_topic --partition 0 --offset 948 --max-messages 527 --timeout-ms 10000 | grep -oE '"rrId" *: *"[^"]+"' | sort | uniq -c | sort -rn | head -20
-
-
-
-./kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic ops_report_generation_topic --partition 0 --offset 255 --max-messages 12 --timeout-ms 10000 --property print.offset=true | grep -oE 'Offset:[0-9]+|"reportType":"[^"]+"|"rrId":"[^"]+"' | paste - - -
-
-
-
-./kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic ops_report_confirmation_topic --partition 0 --offset 1472 --max-messages 3 --timeout-ms 10000 | cut -c1-300
-
-
-
-grep -E "OpsReportRequestListener:45|OpsReportConfirmationPublisher:24" report-service.log | cut -c1-350 | tail -24
-
-
-oc logs -n prod-dc-kafka -l strimzi.io/cluster=prod-dc-kafka-cluster,strimzi.io/pool-name=broker -c kafka --since=2h --tail=-1 --prefix | grep merchant-consumers | grep -iE "poll timeout|leav|removing|rebalance" | tail -20
-
-
-date; oc exec -n prod-dc-kafka prod-dc-kafka-cluster-broker-0 -c kafka -- bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group merchant-consumers | grep ops_report_generation_topic
-oc logs report-reportservice-8c865d77f-lvhzm -n prod-dc-merchant --all-containers --since=24h | grep -A20 "392dd14c-714b-479d-9954-edc04a78e8f0" | grep -vi token | cut -c1-300 | tail -60
-
-
-
-oc logs -n prod-dc-kafka -l strimzi.io/cluster=prod-dc-kafka-cluster,strimzi.io/pool-name=broker -c kafka --since=2h --tail=-1 --prefix | grep merchant-consumers | grep -iE "poll timeout|leav|removing|rebalance" | tail -20
-
-
-date; oc exec -n prod-dc-kafka prod-dc-kafka-cluster-broker-0 -c kafka -- bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group merchant-consumers | grep ops_report_generation_topic
-
-
-,.........
-oc logs report-reportservice-8c865d77f-lvhzm -n prod-dc-merchant --all-containers --since=6h > report-service.log
-
-echo "RECEIVED"; grep "OpsReportRequestListener:45" report-service.log | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | sort | uniq -c
-
-echo "COMPLETED"; grep "OpsReportConfirmationPublisher:24" report-service.log | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | sort | uniq -c
-
-
-
-grep -E "OpsReportRequestListener:45|OpsReportConfirmationPublisher:24" report-service.log | cut -c1-350 | tail -24
-
-
-
-
-
-.....
-
-
-
-grep -E "OpsReportRequestListener:45|OpsReportConfirmationPublisher:24" report-service.log | cut -c1-350 | tail -24
-
-
-
-
-
-oc logs -n prod-dc-kafka -l strimzi.io/cluster=prod-dc-kafka-cluster,strimzi.io/pool-name=broker -c kafka --since=2h --tail=-1 --prefix | grep merchant-consumers | grep -iE "poll timeout|leav|removing|rebalance" | tail -20
-
-
-
-date; oc exec -n prod-dc-kafka prod-dc-kafka-cluster-broker-0 -c kafka -- bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group merchant-consumers | grep ops_report_generation_topic
-
-
-
-
-
-
-
-oc logs report-reportservice-8c865d77f-lvhzm -n prod-dc-merchant --all-containers --since=3h | sed -n '/2026-12-16 06:57:4/,/2026-12-16 06:58:01/p' | grep -viE "token|OtherDetails|Hibernate" | cut -c1-300 | head -80
+oc describe pod pre-prod-kafka-connect-mq-connect-1 -n pre-prod-kafka | grep -A6 'Last State'
